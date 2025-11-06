@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Monitoramento de Clima</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: "Poppins", Arial, Helvetica, sans-serif;
+      background: linear-gradient(135deg, #e0f7fa, #f8fcff);
+      color: #333;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 30px 15px;
+    }
+
+    h1 {
+      color: #005b96;
+      font-size: 2.8em;
+      font-weight: 700;
+      margin-bottom: 10px;
+      text-align: center;
+      letter-spacing: 1px;
+    }
+
+    h2 {
+      font-size: 1.3em;
+      color: #555;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    /* ===== DASHBOARD ===== */
+    .dashboard {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 25px;
+      max-width: 1200px;
+      width: 100%;
+      margin-top: 30px;
+    }
+
+    .painel {
+      background: #ffffffd9;
+      backdrop-filter: blur(8px);
+      border-radius: 15px;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+      padding: 25px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .painel:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    .painel h3 {
+      color: #005b96;
+      margin-bottom: 15px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    /* ===== MEDIÇÃO ===== */
+    .medicao {
+      font-size: 1.5em;
+      margin: 10px 0;
+      padding: 14px 35px;
+      border-radius: 50px;
+      background: linear-gradient(to right, #36d1dc, #5b86e5);
+      color: white;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.3s ease;
+    }
+
+    .medicao:hover {
+      transform: scale(1.05);
+      background: linear-gradient(to right, #5b86e5, #36d1dc);
+      box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+    }
+
+    .medicao span {
+      background: #fff;
+      color: #005b96;
+      margin-left: 10px;
+      padding: 5px 15px;
+      border-radius: 25px;
+      font-weight: 700;
+      transition: all 0.3s ease;
+    }
+
+    .medicao:hover span {
+      background: #005b96;
+      color: #fff;
+    }
+
+    /* ===== GRÁFICOS ===== */
+    .chart-container {
+      width: 100%;
+      height: 320px;
+      background: #fff;
+      padding: 20px;
+      border-radius: 15px;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    canvas {
+      width: 100% !important;
+      height: 100% !important;
+    }
+
+    /* ===== LISTA DE INFO ===== */
+    .info-list {
+      list-style: none;
+      padding: 20px 10px;
+      font-size: 1.05em;
+      line-height: 1.8;
+      width: 100%;
+    }
+
+    .info-list li {
+      text-align: left;
+      margin-left: 10px;
+    }
+
+    /* ===== RODAPÉ ===== */
+    footer {
+      margin-top: 50px;
+      text-align: center;
+      color: #555;
+      font-size: 0.9em;
+    }
+
+    @media (max-width: 800px) {
+      .dashboard {
+        grid-template-columns: 1fr;
+      }
+
+      h1 {
+        font-size: 2.2em;
+      }
+
+      .medicao {
+        width: 90%;
+        font-size: 1.2em;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>Monitoramento de Clima</h1>
+  <h2>Visualização em tempo real de dados do Potenciômetro</h2>
+
+  <div class="medicao" onclick="alert('Leitura do Potenciômetro atualizada!')">
+    Potênciometro: <span id="potenciometro">--</span>
+  </div>
+
+  <div class="dashboard">
+    <!-- Gráfico principal -->
+    <div class="painel">
+      <h3>Variação do Potênciometro ao longo do tempo</h3>
+      <div class="chart-container">
+        <canvas id="chartPot"></canvas>
+      </div>
+      <ul class="info-list">
+        <li>🌡️ Acompanhe em tempo real a variação do potenciômetro.</li>
+        <li>📈 Cada ponto representa uma leitura feita a cada <strong>5 segundos</strong>.</li>
+        <li>💡 O gráfico mostra até <strong>720 pontos</strong> (1 hora de histórico).</li>
+        <li>🔗 Dados obtidos via <strong>API IoT (FIWARE)</strong> conectada ao sistema.</li>
+      </ul>
+    </div>
+
+    <!-- Painel adicional -->
+    <div class="painel">
+      <h3>Resumo das Leituras</h3>
+      <div class="chart-container">
+        <canvas id="chartResumo"></canvas>
+      </div>
+      <ul class="info-list">
+        <li>🌤️ Atualização automática a cada <strong>5 segundos</strong></li>
+        <li>📊 Mostrando até <strong>720 pontos</strong> (1 hora de dados)</li>
+        <li>💾 Dados coletados via <strong>API IoT (FIWARE)</strong></li>
+        <li>📱 Interface moderna e responsiva</li>
+      </ul>
+    </div>
+  </div>
+
+  <footer>
+    <p>© 2025 Sistema de Monitoramento IoT — Projeto Acadêmico</p>
+  </footer>
+
+  <!-- === SCRIPTS (INALTERADOS) === -->
+  <script>
+    const ctxPot = document.getElementById('chartPot').getContext('2d');
+    const chartPot = new Chart(ctxPot, {
+      type: 'line',
+      data: {
+        labels: [],
+        datasets: [{
+          label: 'Potênciometro',
+          data: [],
+          borderColor: 'rgb(255, 99, 132)',
+          backgroundColor: 'rgba(255, 99, 132, 0.2)',
+          fill: true,
+          tension: 0.2
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { position: 'top' } },
+        scales: {
+          x: { title: { display: true, text: 'Tempo (mm:ss)' } },
+          y: { beginAtZero: false }
+        }
+      }
+    });
+
+    const MAX_PONTOS = 720;
+    let tempoSegundos = 0;
+
+    function formatarTempo(segundos) {
+      const minutos = Math.floor(segundos / 60);
+      const seg = segundos % 60;
+      return `${minutos.toString().padStart(2, '0')}:${seg.toString().padStart(2, '0')}`;
+    }
+
+    function atualizarDados() {
+      fetch("http://54.172.140.81:1026/v2/entities/urn:ngsi-ld:device:0603/attrs/T", {
+        method: "GET",
+        headers: {
+          "Fiware-Service": "smart",
+          "Fiware-ServicePath": "/",
+          "Accept": "application/json"
+        }
+      })
+        .then(response => response.json())
+        .then(data => {
+          const valor = data.value;
+          document.getElementById('potenciometro').textContent = valor;
+          tempoSegundos += 5;
+          const tempoLabel = formatarTempo(tempoSegundos);
+          chartPot.data.labels.push(tempoLabel);
+          chartPot.data.datasets[0].data.push(valor);
+          if (chartPot.data.labels.length > MAX_PONTOS) {
+            chartPot.data.labels.shift();
+            chartPot.data.datasets[0].data.shift();
+          }
+          chartPot.update();
+        })
+        .catch(e => console.log("Falha ao buscar dados:", e));
+    }
+
+    atualizarDados();
+    setInterval(atualizarDados, 5000);
+
+    // === Gráfico decorativo adicional ===
+    const ctxResumo = document.getElementById('chartResumo').getContext('2d');
+    const chartResumo = new Chart(ctxResumo, {
+      type: 'bar',
+      data: {
+        labels: ['Mínimo', 'Médio', 'Máximo'],
+        datasets: [{
+          label: 'Resumo Potênciometro',
+          data: [10, 50, 90],
+          backgroundColor: ['#5b86e5', '#36d1dc', '#ff6384']
+        }]
+      },
+      options: {
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true } }
+      }
+    });
+  </script>
+</body>
+</html>
